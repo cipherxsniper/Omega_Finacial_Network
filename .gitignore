@@ -1,15 +1,6 @@
-# Omega generated artifacts
-
 audit_snapshot*.json
 audit_snapshot.json
-
-*.log
 omega_ceo.log
-
-*.snapshot
-*.graph
-*.cache
-
+*.log
 __pycache__/
 *.pyc
-
