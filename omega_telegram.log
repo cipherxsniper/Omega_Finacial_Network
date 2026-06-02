@@ -41877,3 +41877,46 @@ Traceback (most recent call last):
   File "/data/data/com.termux/files/home/Omega-Production/omega_bank/omega_telegram.py", line 13, in <module>
     raise Exception("BOT_TOKEN missing. Fix .env loading.")
 Exception: BOT_TOKEN missing. Fix .env loading.
+[OMEGA PHONE 1] restarting bot...
+[OMEGA BOOTSTRAP] Initializing DB routing layer...
+[OMEGA BOOTSTRAP] SQLite routing + schema translation ACTIVE
+Traceback (most recent call last):
+  File "/data/data/com.termux/files/home/Omega-Production/omega_bank/omega_telegram.py", line 13, in <module>
+    raise Exception("BOT_TOKEN missing. Fix .env loading.")
+Exception: BOT_TOKEN missing. Fix .env loading.
+[OMEGA PHONE 1] restarting bot...
+[OMEGA BOOTSTRAP] Initializing DB routing layer...
+[OMEGA BOOTSTRAP] SQLite routing + schema translation ACTIVE
+Traceback (most recent call last):
+  File "/data/data/com.termux/files/home/Omega-Production/omega_bank/omega_telegram.py", line 13, in <module>
+    raise Exception("BOT_TOKEN missing. Fix .env loading.")
+Exception: BOT_TOKEN missing. Fix .env loading.
+[OMEGA PHONE 1] restarting bot...
+[OMEGA BOOTSTRAP] Initializing DB routing layer...
+[OMEGA BOOTSTRAP] SQLite routing + schema translation ACTIVE
+Traceback (most recent call last):
+  File "/data/data/com.termux/files/home/Omega-Production/omega_bank/omega_telegram.py", line 13, in <module>
+    raise Exception("BOT_TOKEN missing. Fix .env loading.")
+Exception: BOT_TOKEN missing. Fix .env loading.
+[OMEGA PHONE 1] restarting bot...
+[OMEGA BOOTSTRAP] Initializing DB routing layer...
+[OMEGA BOOTSTRAP] SQLite routing + schema translation ACTIVE
+Traceback (most recent call last):
+  File "/data/data/com.termux/files/home/Omega-Production/omega_bank/omega_telegram.py", line 13, in <module>
+    raise Exception("BOT_TOKEN missing. Fix .env loading.")
+Exception: BOT_TOKEN missing. Fix .env loading.
+[OMEGA PHONE 1] restarting bot...
+[OMEGA BOOTSTRAP] Initializing DB routing layer...
+[OMEGA BOOTSTRAP] SQLite routing + schema translation ACTIVE
+Traceback (most recent call last):
+  File "/data/data/com.termux/files/home/Omega-Production/omega_bank/omega_telegram.py", line 13, in <module>
+    raise Exception("BOT_TOKEN missing. Fix .env loading.")
+Exception: BOT_TOKEN missing. Fix .env loading.
+[OMEGA PHONE 1] restarting bot...
+[OMEGA BOOTSTRAP] Initializing DB routing layer...
+[OMEGA BOOTSTRAP] SQLite routing + schema translation ACTIVE
+Traceback (most recent call last):
+  File "/data/data/com.termux/files/home/Omega-Production/omega_bank/omega_telegram.py", line 13, in <module>
+    raise Exception("BOT_TOKEN missing. Fix .env loading.")
+Exception: BOT_TOKEN missing. Fix .env loading.
+[OMEGA PHONE 1] restarting bot...
