@@ -1,6 +1,12 @@
+omega_capture_*.txt
+omega_capture_*.zip
+
+omega_full_capture_*.txt
+omega_full_capture_*.zip
+
 audit_snapshot*.json
-audit_snapshot.json
 omega_ceo.log
+
 *.log
 __pycache__/
 *.pyc
