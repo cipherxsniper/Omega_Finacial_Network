@@ -1,0 +1,11 @@
+nohup: ignoring input
+[OMEGA BOOTSTRAP] Initializing DB routing layer...
+[OMEGA BOOTSTRAP] SQLite routing + schema translation ACTIVE
+ * Serving Flask app 'omega_event_server'
+ * Debug mode: off
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5055
+ * Running on http://192.168.11.163:5055
+[33mPress CTRL+C to quit[0m
+127.0.0.1 - - [02/Jun/2026 03:49:45] "[31m[1mPOST /event HTTP/1.1[0m" 415 -

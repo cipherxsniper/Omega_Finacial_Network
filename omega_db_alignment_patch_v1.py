@@ -15,7 +15,7 @@ def run_alignment_check():
         SELECT * FROM billing.subscriptions ORDER BY created_at DESC LIMIT 10
     """).fetchall()
 
-    print(rows)
+    # DISABLED_RAW_PRINT(rows)
 
     print("\n=== STRIPE EVENT LOG ===")
     logs = conn.execute("""

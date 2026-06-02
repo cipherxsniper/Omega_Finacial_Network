@@ -12,6 +12,18 @@ BOT_TOKEN = os.environ.get("BOT_TOKEN")
 if not BOT_TOKEN:
     raise Exception("BOT_TOKEN missing. Fix .env loading.")
 
+from omega_ceo_interface import (
+    account_list,
+    balance,
+    ledger_last,
+    scan_all,
+    system_health
+)
+app.add_handler(CommandHandler("account_list", account_list))
+app.add_handler(CommandHandler("balance", balance))
+app.add_handler(CommandHandler("ledger_last", ledger_last))
+app.add_handler(CommandHandler("scan_all", scan_all))
+app.add_handler(CommandHandler("health", system_health))
 DB_CONFIG = {
     "dbname": os.environ.get("OMEGA_DB", "omega_ledger"),
     "user": os.environ.get("OMEGA_DB_USER", "omega"),
@@ -92,3 +104,30 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# ----------------------------
+# OMEGA SAAS APPROVAL GATE
+# ----------------------------
+
+import os
+
+APPROVAL_DIR = "/data/data/com.termux/files/home/Omega-Production/approvals"
+os.makedirs(APPROVAL_DIR, exist_ok=True)
+
+
+async def approve(update, context):
+    project = context.args[0]
+
+    safe_name = project.replace("/", "_")
+
+    with open(f"{APPROVAL_DIR}/{safe_name}.approved", "w") as f:
+        f.write("approved")
+
+    await update.message.reply_text(f"✅ APPROVED: {project}")
+
+
+async def reject(update, context):
+    project = context.args[0]
+
+    await update.message.reply_text(f"❌ REJECTED: {project}")

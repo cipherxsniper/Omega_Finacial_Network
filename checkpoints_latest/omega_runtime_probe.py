@@ -4,7 +4,7 @@ conn = sqlite3.connect("omega_ledger.db")
 
 print("=== SUBSCRIPTIONS TABLE ===")
 rows = conn.execute("SELECT * FROM subscriptions ORDER BY created_at DESC LIMIT 10").fetchall()
-print(rows)
+# DISABLED_RAW_PRINT(rows)
 
 print("\n=== EVENTS ===")
 events = conn.execute("SELECT id, type, timestamp FROM events ORDER BY timestamp DESC LIMIT 5").fetchall()

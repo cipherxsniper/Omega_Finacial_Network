@@ -1,0 +1,1 @@
+from omega_wallet_resolver_patch import resolve_wallet

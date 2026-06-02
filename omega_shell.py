@@ -95,10 +95,22 @@ Commands:
     elif cmd == "accounts":
         list_accounts()
 
+elif cmd == "network":
+    import subprocess
+    subprocess.run(["python3", "omega_bank_orchestrator.py"], check=False)
+    import subprocess
+    subprocess.run(["python3", "bank_unified.py"], check=False)
+
+
     elif cmd == "stripe":
         stripe_sync()
 
     elif cmd == "tx":
+elif cmd == "network":
+    import subprocess
+    subprocess.run(["python3", "omega_bank_orchestrator.py"], check=False)
+        import subprocess
+        subprocess.run(["python3", "bank_unified.py"], check=False)
         if len(sys.argv) > 3 and sys.argv[2] == "simulate":
             simulate_tx(float(sys.argv[3]))
 
