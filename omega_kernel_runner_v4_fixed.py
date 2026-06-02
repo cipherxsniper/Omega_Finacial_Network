@@ -23,7 +23,7 @@ def scan_ledger():
     return {"accounts": {}}
 
 
-def scan_bank():
+# REMOVED: SQL scan bypassed
     return {}
 
 
@@ -107,6 +107,34 @@ def run_kernel():
     ledger_events = scan_ledger()
     wallets = scan_bank()
 
+    # 🧠 BUILD GRAPH FIRST (RAW TRUTH STATE)
+    graph = build_truth_graph(ledger_events, wallets)
+
+    # 🔱 GENESIS ONLY IF SYSTEM IS EMPTY
+    if not ledger_events:
+        inject_genesis(sink, GENESIS_WALLET, "56000000000")
+
+        ledger_events = scan_ledger()
+        wallets = scan_bank()
+        graph = build_truth_graph(ledger_events, wallets)
+
+    # 🌊 LIQUIDITY LAYER
+    graph = attach_liquidity(graph)
+
+    # 🔁 RECONCILIATION
+    errors = reconcile(wallets, graph.get("wallet_projection", {}))
+
+    # 📸 SNAPSHOT
+    snapshot = seal_snapshot(graph)
+
+    print("🔱 OMEGA KERNEL RUN SUCCESS")
+    print("Errors:", errors)
+    print("Snapshot:", snapshot["snapshot_id"])
+
+    return snapshot
+wallets = scan_bank()
+# REMOVED: SQL scan bypassed
+
     # 🧠 BUILD GRAPH FIRST
     graph = build_truth_graph(ledger_events, wallets)
 
@@ -114,6 +142,8 @@ def run_kernel():
     if not ledger_events:
         inject_genesis(sink, GENESIS_WALLET, "56000000000")
         ledger_events = scan_ledger()
+    wallets = scan_bank()
+wallets = scan_bank()
         graph = build_truth_graph(ledger_events, wallets)
 
     # 🌊 LIQUIDITY LAYER

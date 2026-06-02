@@ -1,120 +1,85 @@
-import uuid
-import time
 from decimal import Decimal
+import time
+import uuid
+from collections import defaultdict
 
-# ----------------------------
-# EVENT FACTORY (CANONICAL)
-# ----------------------------
+# =========================================================
+# 🧾 EVENT SOURCED TRANSACTION ENGINE
+# =========================================================
 
-def _event(event_type, wallet_id, amount, currency="USD", ref=None, meta=None):
-    return {
-        "event_id": str(uuid.uuid4()),
-        "event_type": event_type,
-        "wallet_id": wallet_id,
-        "amount": str(amount),
-        "currency": currency,
-        "timestamp": time.time(),
-        "reference_id": ref,
-        "meta": meta or {}
-    }
-
-
-# ----------------------------
-# CORE TRANSACTION ENGINE
-# ----------------------------
-
-class OmegaTransactionEngine:
-
+class TransactionEngine:
     def __init__(self, sink):
         self.sink = sink
+        self.ledger = []  # append-only event store
+        self.state = defaultdict(lambda: Decimal("0"))
 
-    # ------------------------
-    # CREDIT
-    # ------------------------
-    def credit(self, wallet_id, amount, currency="USD", meta=None):
-        event = _event(
-            "CREDIT",
-            wallet_id,
-            Decimal(amount),
-            currency,
-            meta=meta
-        )
-        self.sink.ingest_event(event)
-        return event
-
-    # ------------------------
-    # DEBIT
-    # ------------------------
-    def debit(self, wallet_id, amount, currency="USD", meta=None):
-        event = _event(
-            "DEBIT",
-            wallet_id,
-            Decimal(amount),
-            currency,
-            meta=meta
-        )
-        self.sink.ingest_event(event)
-        return event
-
-    # ------------------------
-    # TRANSFER (ATOMIC 2-EVENT TRANSACTION)
-    # ------------------------
-    def transfer(self, from_wallet, to_wallet, amount, currency="USD"):
-        tx_id = str(uuid.uuid4())
-
-        debit_event = _event(
-            "DEBIT",
-            from_wallet,
-            Decimal(amount),
-            currency,
-            ref=tx_id,
-            meta={"type": "TRANSFER_OUT"}
-        )
-
-        credit_event = _event(
-            "CREDIT",
-            to_wallet,
-            Decimal(amount),
-            currency,
-            ref=tx_id,
-            meta={"type": "TRANSFER_IN"}
-        )
-
-        self.sink.ingest_event(debit_event)
-        self.sink.ingest_event(credit_event)
-
-        return {
-            "transaction_id": tx_id,
-            "debit": debit_event,
-            "credit": credit_event
+    # -----------------------------------------------------
+    # 🔱 CORE EVENT WRITER
+    # -----------------------------------------------------
+    def _emit(self, event_type, payload):
+        event = {
+            "event_id": str(uuid.uuid4()),
+            "type": event_type,
+            "payload": payload,
+            "timestamp": time.time()
         }
 
+        self.ledger.append(event)
+        return event
 
-    # ------------------------
-    # REVERSAL (COMPENSATING ENTRY MODEL)
-    # ------------------------
-    def reverse(self, original_event):
-        inverse_type = "CREDIT" if original_event["event_type"] == "DEBIT" else "DEBIT"
+    # -----------------------------------------------------
+    # 💰 CREDIT
+    # -----------------------------------------------------
+    def credit(self, wallet, amount):
+        amt = Decimal(str(amount))
 
-        reversal = _event(
-            inverse_type,
-            original_event["wallet_id"],
-            Decimal(original_event["amount"]),
-            original_event.get("currency", "USD"),
-            ref=original_event["event_id"],
-            meta={
-                "type": "REVERSAL",
-                "reverses": original_event["event_id"]
-            }
-        )
+        self.state[wallet] += amt
 
-        self.sink.ingest_event(reversal)
-        return reversal
+        return self._emit("CREDIT", {
+            "wallet": wallet,
+            "amount": str(amt)
+        })
 
+    # -----------------------------------------------------
+    # 🔻 DEBIT
+    # -----------------------------------------------------
+    def debit(self, wallet, amount):
+        amt = Decimal(str(amount))
 
-# ----------------------------
-# FACTORY
-# ----------------------------
+        self.state[wallet] -= amt
 
+        return self._emit("DEBIT", {
+            "wallet": wallet,
+            "amount": str(amt)
+        })
+
+    # -----------------------------------------------------
+    # 🔁 TRANSFER
+    # -----------------------------------------------------
+    def transfer(self, src, dst, amount):
+        amt = Decimal(str(amount))
+
+        self.state[src] -= amt
+        self.state[dst] += amt
+
+        return self._emit("TRANSFER", {
+            "from": src,
+            "to": dst,
+            "amount": str(amt)
+        })
+
+    # -----------------------------------------------------
+    # 📸 SNAPSHOT
+    # -----------------------------------------------------
+    def snapshot(self):
+        return {
+            "snapshot_id": str(uuid.uuid4()),
+            "state": {k: str(v) for k, v in self.state.items()},
+            "ledger_size": len(self.ledger)
+        }
+
+# =========================================================
+# 🧠 FACTORY
+# =========================================================
 def create_transaction_engine(sink):
-    return OmegaTransactionEngine(sink)
+    return TransactionEngine(sink)
