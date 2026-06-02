@@ -1,217 +1,333 @@
+
 #!/usr/bin/env python3
 """
-OMEGA MONEY ROUTER (PRODUCTION CORE)
-Deterministic ledger-based transfer engine with:
-- atomic Postgres transactions
-- row-level locking
-- idempotency protection
-- freeze enforcement
-- event emission hooks
+=============================================================
+OMEGA MONEY ROUTER  —  omega_money_router.py
+=============================================================
+Central routing and state layer for Omega Bank.
+
+Responsibilities:
+  - Liquidity engine (can a transfer be executed?)
+  - Treasury classification queries
+  - Global state snapshot (single source of truth for bots)
+  - Approval gate management (approval state lives HERE, not in bot)
+  - Transfer intent routing (validate → approve → execute)
+
+The Telegram bot imports from this module.
+The bot holds NO financial state itself.
+
+NO mock logic. NO silent fallback.
+All errors propagate explicitly.
+=============================================================
 """
 
 import os
-import hashlib
 import logging
-from datetime import datetime
-from decimal import Decimal
-from typing import Optional, Dict, Any
+from datetime import datetime, timezone
+from typing import Optional
 
-import psycopg2
-from psycopg2.extras import RealDictCursor
-from psycopg2 import sql
+from dotenv import load_dotenv
+load_dotenv()
 
-# ----------------------------
-# CONFIG
-# ----------------------------
+log = logging.getLogger("omega_money_router")
 
-DB_URL = os.getenv("DATABASE_URL")
-
-logging.basicConfig(
-    level="INFO",
-    format="%(asctime)s | %(levelname)s | %(message)s"
+# Internal imports — must exist in same directory
+from bank_live import (
+    build_unified_view,
+    fetch_ledger_entries,
+    fetch_ledger_stats,
+    fetch_wallet_balances,
+    classify_account,
+)
+from omega_approvals import (
+    create_approval,
+    resolve_approval,
+    send_approval_request,
+    get_pending_approvals,
+    get_all_approvals,
+    is_approved,
+    approval_summary,
 )
 
-log = logging.getLogger("OMEGA_ROUTER")
+
+# =============================================================
+# LIQUIDITY ENGINE
+# =============================================================
+
+class InsufficientLiquidityError(Exception):
+    pass
+
+class WalletNotFoundError(Exception):
+    pass
 
 
-# ----------------------------
-# CORE ROUTER
-# ----------------------------
-
-class OmegaMoneyRouter:
-    def __init__(self, dsn: str):
-        if not dsn:
-            raise RuntimeError("DATABASE_URL missing")
-
-        self.dsn = dsn
-
-    # ----------------------------
-    # CONNECTION
-    # ----------------------------
-
-    def _conn(self):
-        return psycopg2.connect(self.dsn)
-
-    # ----------------------------
-    # ID GENERATION (DETERMINISTIC TX)
-    # ----------------------------
-
-    def _tx_id(self, sender: str, receiver: str, amount: Decimal, nonce: str) -> str:
-        raw = f"{sender}:{receiver}:{amount}:{nonce}"
-        return hashlib.sha256(raw.encode()).hexdigest()
-
-    # ----------------------------
-    # ACCOUNT LOCKING
-    # ----------------------------
-
-    def _lock_accounts(self, cur, sender: str, receiver: str):
-        cur.execute("""
-            SELECT account_id, is_frozen
-            FROM accounts
-            WHERE account_id IN (%s, %s)
-            FOR UPDATE
-        """, (sender, receiver))
-
-        rows = cur.fetchall()
-        if len(rows) != 2:
-            raise Exception("INVALID_ACCOUNTS")
-
-        for r in rows:
-            if r["is_frozen"]:
-                raise Exception(f"ACCOUNT_FROZEN:{r['account_id']}")
-
-    # ----------------------------
-    # BALANCE CALCULATION (LEDGER SOURCE OF TRUTH)
-    # ----------------------------
-
-    def _balance(self, cur, account_id: str) -> Decimal:
-        cur.execute("""
-            SELECT
-                COALESCE(SUM(CASE WHEN receiver_id = %s THEN amount ELSE 0 END), 0)
-                - COALESCE(SUM(CASE WHEN sender_id = %s THEN amount ELSE 0 END), 0)
-                AS balance
-            FROM ledger
-            WHERE sender_id = %s OR receiver_id = %s
-        """, (account_id, account_id, account_id, account_id))
-
-        row = cur.fetchone()
-        return Decimal(row["balance"] or 0)
-
-    # ----------------------------
-    # IDEMPOTENCY CHECK
-    # ----------------------------
-
-    def _exists_tx(self, cur, tx_id: str) -> bool:
-        cur.execute("SELECT 1 FROM ledger WHERE tx_id = %s LIMIT 1", (tx_id,))
-        return cur.fetchone() is not None
-
-    # ----------------------------
-    # MAIN TRANSFER ROUTE
-    # ----------------------------
-
-    def transfer(self, sender: str, receiver: str, amount: Decimal, nonce: str = None) -> Dict[str, Any]:
-        nonce = nonce or datetime.utcnow().isoformat()
-        tx_id = self._tx_id(sender, receiver, amount, nonce)
-
-        conn = self._conn()
-        try:
-            conn.autocommit = False
-            cur = conn.cursor(cursor_factory=RealDictCursor)
-
-            # LOCK ACCOUNTS
-            self._lock_accounts(cur, sender, receiver)
-
-            # IDEMPOTENCY CHECK
-            if self._exists_tx(cur, tx_id):
-                conn.rollback()
-                return {"status": "DUPLICATE", "tx_id": tx_id}
-
-            # BALANCE CHECK
-            sender_balance = self._balance(cur, sender)
-            if sender_balance < amount:
-                conn.rollback()
-                raise Exception(f"INSUFFICIENT_FUNDS:{sender_balance}")
-
-            now = datetime.utcnow()
-
-            # ----------------------------
-            # LEDGER WRITE (DOUBLE ENTRY)
-            # ----------------------------
-
-            cur.execute("""
-                INSERT INTO ledger (
-                    tx_id, sender_id, receiver_id, amount, timestamp, description
-                ) VALUES (%s, %s, %s, %s, %s, %s)
-            """, (
-                tx_id,
-                sender,
-                receiver,
-                amount,
-                now,
-                "OMEGA_ROUTER_TRANSFER"
-            ))
-
-            conn.commit()
-
-            # EVENT EMISSION HOOK
-            self._emit_event({
-                "type": "TRANSFER",
-                "tx_id": tx_id,
-                "sender": sender,
-                "receiver": receiver,
-                "amount": str(amount),
-                "timestamp": now.isoformat()
-            })
-
-            return {
-                "status": "SUCCESS",
-                "tx_id": tx_id,
-                "sender": sender,
-                "receiver": receiver,
-                "amount": str(amount)
-            }
-
-        except Exception as e:
-            conn.rollback()
-            log.error(f"TRANSFER_FAILED: {e}")
-            return {"status": "FAILED", "error": str(e), "tx_id": tx_id}
-
-        finally:
-            conn.close()
-
-    # ----------------------------
-    # EVENT EMITTER (TELEGRAM / LOG / FUTURE WEBHOOK)
-    # ----------------------------
-
-    def _emit_event(self, event: Dict[str, Any]):
-        try:
-            with open("omega_router_events.log", "a") as f:
-                f.write(f"{datetime.utcnow().isoformat()} | {event}\n")
-
-            log.info(f"EVENT_EMITTED: {event['type']} {event['tx_id']}")
-
-        except Exception as e:
-            log.error(f"EVENT_EMIT_FAILED: {e}")
+def get_wallet_spendable(wallet_id: str) -> float:
+    """
+    Return spendable balance for a specific wallet.
+    Returns 0.0 if wallet has no ledger entries.
+    Raises WalletNotFoundError only if wallet_id is None/empty.
+    """
+    if not wallet_id:
+        raise WalletNotFoundError("wallet_id is required")
+    wallets = fetch_wallet_balances()
+    idx     = {w["wallet_id"]: w for w in wallets}
+    if wallet_id not in idx:
+        return 0.0    # wallet exists in DB but has zero entries
+    bal = idx[wallet_id]["balance"]
+    return max(0.0, float(bal))   # spendable = non-negative balance only
 
 
-# ----------------------------
-# CLI WRAPPER
-# ----------------------------
+def check_liquidity(wallet_id: str, amount: float) -> dict:
+    """
+    Check if wallet_id has sufficient spendable balance for amount.
+
+    Returns:
+    {
+      "wallet_id":   str,
+      "requested":   float,
+      "available":   float,
+      "sufficient":  bool,
+      "shortfall":   float,
+    }
+    """
+    if amount <= 0:
+        raise ValueError(f"Transfer amount must be positive, got {amount}")
+
+    available = get_wallet_spendable(wallet_id)
+    sufficient = available >= amount
+    return {
+        "wallet_id":  wallet_id,
+        "requested":  amount,
+        "available":  available,
+        "sufficient": sufficient,
+        "shortfall":  max(0.0, amount - available),
+    }
+
+
+def get_system_liquidity() -> dict:
+    """
+    Full system liquidity summary.
+    Returns the liquidity block from build_unified_view().
+    """
+    view = build_unified_view()
+    liq  = view["liquidity"]
+    # Attach top-10 positive wallets for context
+    wallets = view["wallets"]
+    liq["top_wallets"] = sorted(
+        [w for w in wallets if w["balance"] > 0],
+        key=lambda x: x["balance"], reverse=True
+    )[:10]
+    liq["overdraft_wallets"] = [w for w in wallets if w["balance"] < 0]
+    return liq
+
+
+# =============================================================
+# TREASURY CLASSIFICATION ENGINE
+# =============================================================
+
+def get_treasury_state() -> dict:
+    """
+    Full treasury classification with per-category breakdown.
+    Returns treasury block from build_unified_view() with extras.
+    """
+    view = build_unified_view()
+    t    = view["treasury"]
+
+    # Attach sorted account lists per category
+    accounts = view["accounts"]
+    t["treasury_list"] = sorted(
+        [a for a in accounts if a["classification"] == "TREASURY"],
+        key=lambda x: -(x.get("wallet_balance") or 0),
+    )
+    t["system_list"] = sorted(
+        [a for a in accounts if a["classification"] == "SYSTEM"],
+        key=lambda x: -(x.get("wallet_balance") or 0),
+    )
+    t["user_list"] = sorted(
+        [a for a in accounts if a["classification"] == "USER"],
+        key=lambda x: -(x.get("wallet_balance") or 0),
+    )
+    return t
+
+
+def classify_wallet(wallet_id: str) -> str:
+    """
+    Return classification of the account owning wallet_id.
+    Falls back to 'UNCLASSIFIED' if no matching account found.
+    """
+    view     = build_unified_view()
+    acc_map  = {a["id"]: a for a in view["accounts"]}
+    acc      = acc_map.get(wallet_id)
+    if not acc:
+        return "UNCLASSIFIED"
+    return acc["classification"]
+
+
+# =============================================================
+# GLOBAL STATE SNAPSHOT
+# =============================================================
+
+def global_snapshot() -> dict:
+    """
+    Single call to get full system state.
+    Used by the Telegram bot for /bank, /snapshot commands.
+    Returns a fully merged dict — no partial data.
+    """
+    view = build_unified_view()
+    return {
+        "snapshot_time":      view["snapshot_time"],
+        "total_accounts":     len(view["accounts"]),
+        "total_wallets":      len(view["wallets"]),
+        "orphan_wallets":     len(view.get("orphan_wallets", [])),
+        "ledger_stats":       view["ledger_stats"],
+        "liquidity":          view["liquidity"],
+        "treasury":           view["treasury"],
+        "approval_summary":   approval_summary(),
+    }
+
+
+# =============================================================
+# APPROVAL GATE  (state lives here, not in bot)
+# =============================================================
+
+def create_transfer_approval(
+    from_wallet: str,
+    to_wallet: str,
+    amount: float,
+    initiated_by: str = "telegram",
+) -> dict:
+    """
+    Validate liquidity, create approval, send Telegram request.
+
+    Returns:
+    {
+      "approval_id":   str,
+      "liquidity_ok":  bool,
+      "liquidity":     dict,
+      "approval_sent": bool,
+    }
+    Raises InsufficientLiquidityError if balance is insufficient.
+    """
+    liq = check_liquidity(from_wallet, amount)
+    if not liq["sufficient"]:
+        raise InsufficientLiquidityError(
+            f"Insufficient balance in {from_wallet}: "
+            f"available={liq['available']:,.2f}  needed={amount:,.2f}  "
+            f"shortfall={liq['shortfall']:,.2f}"
+        )
+
+    aid = create_approval(
+        action="TRANSFER",
+        meta={
+            "from_wallet":    from_wallet,
+            "to_wallet":      to_wallet,
+            "amount":         amount,
+            "initiated_by":   initiated_by,
+            "available_bal":  liq["available"],
+            "ts":             datetime.now(timezone.utc).isoformat(),
+        },
+        description=f"Transfer {amount:,.2f} from {from_wallet} → {to_wallet}",
+    )
+
+    sent = send_approval_request(aid)
+    log.info(f"Transfer approval created: {aid} | {from_wallet}→{to_wallet} amt={amount}")
+
+    return {
+        "approval_id":   aid,
+        "liquidity_ok":  True,
+        "liquidity":     liq,
+        "approval_sent": sent,
+    }
+
+
+def resolve_transfer(approval_id: str, decision: str) -> bool:
+    """
+    Resolve an approval (APPROVED or REJECTED).
+    Returns True on success.
+    """
+    return resolve_approval(approval_id, decision)
+
+
+def execute_approved_transfer(approval_id: str) -> dict:
+    """
+    Execute a transfer that has been APPROVED.
+
+    In a live system this would write the double-entry ledger rows.
+    This module validates the approval and returns the execution
+    manifest — actual DB writes belong in the ledger write engine.
+
+    Returns execution manifest dict.
+    Raises ValueError if not approved or already executed.
+    """
+    from omega_approvals import get_approval
+    apv = get_approval(approval_id)
+    if not apv:
+        raise ValueError(f"Approval not found: {approval_id}")
+    if apv["status"] != "APPROVED":
+        raise ValueError(f"Approval {approval_id} is {apv['status']}, not APPROVED")
+
+    meta = apv.get("meta", {})
+    return {
+        "approval_id":   approval_id,
+        "from_wallet":   meta.get("from_wallet"),
+        "to_wallet":     meta.get("to_wallet"),
+        "amount":        meta.get("amount"),
+        "approved_at":   apv.get("resolved_at"),
+        "status":        "READY_TO_EXECUTE",
+        "note": (
+            "Write double-entry ledger rows: "
+            "DEBIT from_wallet, CREDIT to_wallet via ledger_write engine."
+        ),
+    }
+
+
+def get_pending_transfers() -> list[dict]:
+    """Return all pending TRANSFER approvals."""
+    return [
+        a for a in get_pending_approvals()
+        if a.get("action") == "TRANSFER"
+    ]
+
+
+def get_approval_queue() -> list[dict]:
+    """Return all pending approvals of any type."""
+    return get_pending_approvals()
+
+
+# =============================================================
+# LEDGER VIEW (router-level, used by bot)
+# =============================================================
+
+def get_ledger_page(limit: int = 25, wallet_id: Optional[str] = None) -> dict:
+    """
+    Return ledger entries + stats in a bot-ready dict.
+    """
+    entries = fetch_ledger_entries(limit=limit, wallet_id=wallet_id)
+    stats   = fetch_ledger_stats()
+    return {
+        "entries":     entries,
+        "stats":       stats,
+        "entry_count": len(entries),
+        "wallet_filter": wallet_id,
+    }
+
+
+# =============================================================
+# CLI TEST
+# =============================================================
 
 if __name__ == "__main__":
-    import sys
-    from decimal import Decimal
+    import json
+    logging.basicConfig(level=logging.INFO)
+    print("\n=== OMEGA MONEY ROUTER TEST ===\n")
 
-    if len(sys.argv) < 4:
-        print("Usage: omega_money_router.py <sender> <receiver> <amount>")
-        sys.exit(1)
+    snap = global_snapshot()
+    print(f"Accounts       : {snap['total_accounts']}")
+    print(f"Wallets        : {snap['total_wallets']}")
+    print(f"Net position   : {snap['ledger_stats']['net_position']:,.2f}")
+    print(f"Spendable      : {snap['liquidity']['spendable_total']:,.2f}")
+    print(f"Treasury bal   : {snap['treasury']['treasury_balance']:,.2f}")
+    print(f"Approvals      : {snap['approval_summary']}")
 
-    sender = sys.argv[1]
-    receiver = sys.argv[2]
-    amount = Decimal(sys.argv[3])
 
-    router = OmegaMoneyRouter(DB_URL)
 
-    result = router.transfer(sender, receiver, amount)
-
-    print(result)

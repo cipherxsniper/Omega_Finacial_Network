@@ -1,0 +1,11 @@
+{
+  "event_type": "GENESIS_MINT",
+  "currency": "USD",
+  "amount": 56000000000.00,
+  "debit_account": "OMEGA_SYSTEM_TREASURY",
+  "credit_account": "GLOBAL_CAPITAL_ANCHOR",
+  "memo": "OMEGA INITIALIZATION — CAPITAL ANCHOR INJECTION",
+  "source": "OMEGA_TRUTH_KERNEL",
+  "is_system_event": true,
+  "timestamp": "2026-06-02T00:00:00Z"
+}

@@ -1,37 +1,44 @@
-import sqlite3
-from decimal import Decimal
+#!/usr/bin/env python3
 
-DB = "omega_bank.db"
+import os
+import sys
+from decimal import Decimal
+from omega_db import conn
+
+def fetch_accounts(cur):
+    cur.execute("""
+        SELECT id, owner_name
+        FROM accounts
+        ORDER BY owner_name
+    """)
+    return cur.fetchall()
+
+def fetch_wallets(cur):
+    cur.execute("""
+        SELECT account_id, currency, available_balance, balance_lock
+        FROM wallets
+        ORDER BY available_balance DESC
+    """)
+    return cur.fetchall()
 
 def run():
-    conn = sqlite3.connect(DB)
-    cur = conn.cursor()
+    c = conn()
+    cur = c.cursor()
 
-    cur.execute("""
-        SELECT wallet_id, direction, amount
-        FROM ledger_events
-    """)
+    print("\n================ OMEGA BANK LIVE VIEW ================\n")
 
-    rows = cur.fetchall()
+    print("ACCOUNTS:")
+    accounts = fetch_accounts(cur)
+    for a in accounts:
+        print(a)
 
-    balances = {}
+    print("\nWALLETS:")
+    wallets = fetch_wallets(cur)
+    for w in wallets:
+        status = "FROZEN" if w[3] else "ACTIVE"
+        print(f"{w[0]} | {w[1]} | {w[2]} | {status}")
 
-    for wallet_id, direction, amount in rows:
-        balances.setdefault(wallet_id, Decimal("0"))
-
-        if direction == "CREDIT":
-            balances[wallet_id] += Decimal(str(amount))
-        else:
-            balances[wallet_id] -= Decimal(str(amount))
-
-    print("\n🏦 OMEGA UNIFIED BANK STATE")
-    print("=" * 60)
-
-    for w, bal in sorted(balances.items()):
-        print(f"{w} -> {bal}")
-
-    conn.close()
+    c.close()
 
 if __name__ == "__main__":
     run()
-
