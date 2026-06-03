@@ -1,0 +1,64 @@
+{
+  "generated_at": "2026-06-03T03:28:40.144826+00:00",
+  "databases": {
+    "omega_bank": {
+      "db_total": "107405791441.90",
+      "tiers": {
+        "1": [
+          {
+            "table": "ledger_postings",
+            "label": "Core Ledger (postings)",
+            "rows": 26,
+            "total": "106400000000.00"
+          }
+        ],
+        "2": [],
+        "3": [],
+        "4": [
+          {
+            "table": "transactions",
+            "label": "Transactions (in-flight)",
+            "rows": 2,
+            "total": "1001372487.50"
+          },
+          {
+            "table": "ledger_entries",
+            "label": "Ledger Entries",
+            "rows": 4558,
+            "total": "4344886.90"
+          },
+          {
+            "table": "authorization_holds",
+            "label": "Auth Holds",
+            "rows": 301,
+            "total": "73317.00"
+          },
+          {
+            "table": "payment_settlements",
+            "label": "Settlements",
+            "rows": 2,
+            "total": "750.50"
+          }
+        ]
+      }
+    },
+    "omega_ledger": {
+      "db_total": "999999475.00",
+      "tiers": {
+        "1": [],
+        "2": [],
+        "3": [],
+        "4": [
+          {
+            "table": "ledger_entries",
+            "label": "Ledger Entries",
+            "rows": 6,
+            "total": "999999475.00"
+          }
+        ]
+      }
+    }
+  },
+  "canonical_total_t1": "106400000000.00",
+  "grand_total_all_tiers": "108405790916.90"
+}

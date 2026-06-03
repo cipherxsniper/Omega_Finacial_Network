@@ -146,3 +146,15 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+def run_reconciliation(engine=None):
+    """CI-safe compatibility wrapper for control plane"""
+    if engine and hasattr(engine, "reconcile"):
+        return engine.reconcile()
+    raise ImportError("Reconciliation engine not initialized")
+
+    """CI-safe compatibility wrapper for control plane"""
+    if engine and hasattr(engine, "reconcile"):
+        return engine.reconcile()
+    raise ImportError("Reconciliation engine not initialized")
+

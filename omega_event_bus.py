@@ -1,25 +1,16 @@
-import json
-import time
-import uuid
+from omega_ledger_post import post_ledger_event
 
-class EventBus:
-    def __init__(self, path="omega_event_stream.log"):
-        self.path = path
+def publish(event):
 
-    def publish(self, topic, payload):
-        event = {
-            "event_id": str(uuid.uuid4()),
-            "topic": topic,
-            "timestamp": time.time(),
-            "payload": payload
-        }
+    if not isinstance(event, dict):
+        raise ValueError("EVENT MUST BE DICT")
 
-        with open(self.path, "a") as f:
-            f.write(json.dumps(event) + "\n")
+    if "event_id" not in event:
+        import uuid
+        event["event_id"] = str(uuid.uuid4())
 
-        return event["event_id"]
+    if "aggregate_id" not in event or event["aggregate_id"] is None:
+        import uuid
+        event["aggregate_id"] = str(uuid.uuid4())
 
-    def stream(self):
-        with open(self.path, "r") as f:
-            for line in f:
-                yield json.loads(line)
+    return post_ledger_event(event)

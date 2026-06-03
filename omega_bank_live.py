@@ -1,117 +1,54 @@
-#!/usr/bin/env python3
-
 import os
+import time
 import psycopg2
-from psycopg2.extras import RealDictCursor
-from decimal import Decimal
+from termcolor import colored
 
-BANK_DSN = os.getenv("BANK_DB_DSN", "dbname=omega_bank host=localhost port=5432")
-LEDGER_DSN = os.getenv("LEDGER_DB_DSN", "dbname=omega_ledger host=localhost port=5432")
+DB = psycopg2.connect("dbname=omega_bank user=postgres")
+cur = DB.cursor()
 
+def render():
+    os.system("clear")
 
-# =========================
-# CONNECTIONS
-# =========================
-def bank_conn():
-    return psycopg2.connect(BANK_DSN)
+    cur.execute("""
+        SELECT
+            COALESCE(a.owner_name, 'OMEGA_GENESIS') AS owner,
+            w.id AS wallet_id,
+            w.currency,
+            COALESCE(b.balance, 0)::NUMERIC(20,2) AS balance
+        FROM wallets w
+        LEFT JOIN omega_account_balances b
+            ON b.account_id = w.account_id
+        LEFT JOIN accounts a
+            ON a.id = w.account_id
+        ORDER BY balance DESC;
+    """)
 
-def ledger_conn():
-    return psycopg2.connect(LEDGER_DSN)
+    rows = cur.fetchall()
 
+    print(colored("\n===== OMEGA BANK LIVE STREAM =====\n", "cyan"))
 
-# =========================
-# BANK ACCOUNTS + WALLETS
-# =========================
-def get_bank_accounts():
-    conn = bank_conn()
-    try:
-        cur = conn.cursor(cursor_factory=RealDictCursor)
-        cur.execute("""
-            SELECT
-                a.id as account_id,
-                a.owner_name,
-                w.id as wallet_id,
-                w.available_balance,
-                w.locked_balance,
-                w.balance_lock
-            FROM accounts a
-            JOIN wallets w ON w.account_id = a.id
-        """)
-        return cur.fetchall()
-    finally:
-        conn.close()
+    total = 0
 
+    for owner, wallet_id, currency, balance in rows:
+        balance = float(balance or 0)
+        total += balance
 
-# =========================
-# LEDGER BALANCES (REAL MAPPING FIX)
-# =========================
-def get_ledger_balances():
-    conn = ledger_conn()
-    try:
-        cur = conn.cursor()
+        if balance < 0:
+            color = "red"
+        elif balance > 1000000000:
+            color = "yellow"
+        else:
+            color = "green"
 
-        # CREDIT SIDE
-        cur.execute("""
-            SELECT credit_account, SUM(amount)
-            FROM ledger_entries
-            GROUP BY credit_account
-        """)
-        credits = {r[0]: float(r[1] or 0) for r in cur.fetchall()}
+        line = f"{owner:<25} {currency} {balance:,.2f}"
+        print(colored(line, color))
 
-        # DEBIT SIDE
-        cur.execute("""
-            SELECT debit_account, SUM(amount)
-            FROM ledger_entries
-            GROUP BY debit_account
-        """)
-        debits = {r[0]: float(r[1] or 0) for r in cur.fetchall()}
-
-        wallets = set(list(credits.keys()) + list(debits.keys()))
-
-        balances = {}
-        for w in wallets:
-            balances[w] = credits.get(w, 0) - debits.get(w, 0)
-
-        return balances
-    finally:
-        conn.close()
-
-
-# =========================
-# LIVE BANK VIEW
-# =========================
-def run():
-    accounts = get_bank_accounts()
-    ledger = get_ledger_balances()
-
-    print("\n==============================")
-    print("🏦 OMEGA BANK LIVE SYSTEM")
-    print("==============================\n")
-
-    total_liquidity = 0
-
-    for a in accounts:
-        wallet = a["wallet_id"]
-
-        ledger_balance = ledger.get(wallet, 0)
-        bank_balance = float(a["available_balance"] or 0)
-
-        total_liquidity += max(ledger_balance, 0)
-
-        status = "LOCKED" if a["balance_lock"] else "ACTIVE"
-
-        print(
-            f"{a['owner_name']:<25} | "
-            f"WALLET {wallet[:8]}... | "
-            f"BANK {bank_balance:>12,.2f} | "
-            f"LEDGER {ledger_balance:>12,.2f} | "
-            f"{status}"
-        )
-
-    print("\n--------------------------------")
-    print(f"💰 TOTAL SPENDABLE LIQUIDITY: {total_liquidity:,.2f}")
-    print("--------------------------------\n")
+    print("\n---------------------------------")
+    print(colored(f"TOTAL LIQUIDITY: ${total:,.2f}", "cyan"))
+    print("---------------------------------\n")
 
 
 if __name__ == "__main__":
-    run()
+    while True:
+        render()
+        time.sleep(2)

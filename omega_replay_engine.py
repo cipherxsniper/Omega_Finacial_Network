@@ -1,31 +1,33 @@
 import psycopg2
 
-DB = {"dbname":"omega_bank","user":"omega"}
+DB = psycopg2.connect("dbname=omega_bank user=postgres")
+cur = DB.cursor()
 
-def replay(wallet_id):
-    conn = psycopg2.connect(**DB)
-    cur = conn.cursor()
+def rebuild():
+    # wipe projection only (NOT ledger)
+    cur.execute("DELETE FROM omega_account_balances;")
 
+    # rebuild from REAL event source
     cur.execute("""
-        SELECT event_type, payload
-        FROM ledger_events
-        WHERE aggregate_id = %s
-        ORDER BY sequence_number ASC
-    """, (wallet_id,))
+        INSERT INTO omega_account_balances (account_id, balance, updated_at)
+        SELECT
+            w.account_id,
+            COALESCE(SUM(
+                CASE
+                    WHEN e.amount IS NOT NULL THEN e.amount
+                    ELSE 0
+                END
+            ), 0)::NUMERIC(20,2),
+            NOW()
+        FROM wallets w
+        LEFT JOIN omega_events e
+            ON e.wallet_id = w.id
+        WHERE w.account_id IS NOT NULL
+        GROUP BY w.account_id;
+    """)
 
-    balance = 0
-
-    for event_type, payload in cur.fetchall():
-        amt = float(payload.get("amount", 0))
-
-        if event_type in ("CREDIT", "HOLD_RELEASE"):
-            balance += amt
-        elif event_type in ("HOLD", "DEBIT"):
-            balance -= amt
-
-    conn.close()
-    return balance
+    DB.commit()
 
 if __name__ == "__main__":
-    import sys
-    print("REPLAY_BALANCE:", replay(sys.argv[1]))
+    rebuild()
+    print("REPLAY COMPLETE: ledger → accounts synced")
