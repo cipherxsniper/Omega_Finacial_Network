@@ -1,0 +1,17 @@
+import os
+from cryptography.fernet import Fernet
+
+class SecureEnv:
+    """
+    Encrypted .env support (optional enterprise mode)
+    """
+
+    def __init__(self, key: str = None):
+        self.key = key or os.getenv("OMEGA_ENV_KEY")
+
+    def decrypt(self, encrypted_value: str):
+        if not self.key:
+            raise ValueError("Missing encryption key")
+
+        f = Fernet(self.key.encode())
+        return f.decrypt(encrypted_value.encode()).decode()
