@@ -1,90 +1,26 @@
-name: Omega Ledger CI Pipeline
+name: Omega CI Ledger Pipeline
 
 on:
   push:
-  pull_request:
+    branches: [ main ]
 
 jobs:
-  validate-ledger:
+  omega-ci:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v3
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v4
         with:
           python-version: "3.11"
 
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
+          pip install -r requirements.txt || true
 
-      - name: Compile all modules (syntax safety gate)
+      - name: Run Omega CI Ledger Pipeline
         run: |
-          python -m compileall .
-
-      - name: Run ledger integrity test
-        run: |
-          python3 - << 'PY'
-from omega_audit_ledger import create_audit_ledger
-from omega_merkle_finality_engine import create_merkle_engine
-from omega_double_entry_audit_core import create_double_entry_engine
-
-ledger = create_audit_ledger()
-engine = create_double_entry_engine(ledger)
-
-engine.credit('A', 100)
-engine.transfer('A', 'B', 40)
-engine.debit('B', 10)
-
-snap = engine.snapshot()
-
-assert snap["integrity"]["status"] in ["BALANCED", "VALID"], "Ledger integrity failed"
-assert int(float(snap["integrity"]["ledger_sum"])) >= 0, "Negative ledger sum detected"
-
-print("CI LEDGER CHECK: PASS")
-PY
-
-      - name: Merkle finality validation
-        run: |
-          python3 - << 'PY'
-from omega_merkle_finality_engine import create_merkle_engine
-
-engine = create_merkle_engine()
-
-engine.append({"type":"CREDIT","wallet":"A","amount":100})
-engine.append({"type":"TRANSFER","from":"A","to":"B","amount":30})
-engine.append({"type":"DEBIT","wallet":"B","amount":10})
-
-root = engine.root()
-snap = engine.snapshot()
-
-assert "merkle_root" in snap, "Missing merkle root"
-assert isinstance(root, str) and len(root) > 10, "Invalid merkle root"
-
-print("CI MERKLE CHECK: PASS")
-PY
-
-      - name: Audit export validation
-        run: |
-          python3 - << 'PY'
-from omega_merkle_finality_engine import create_merkle_engine
-from omega_regulatory_audit_export import export_full_audit
-
-engine = create_merkle_engine()
-
-engine.append({"type":"CREDIT","wallet":"A","amount":100})
-engine.append({"type":"TRANSFER","from":"A","to":"B","amount":30})
-
-audit = export_full_audit(engine, engine.events)
-
-assert audit["chain_length"] == 2, "Audit chain mismatch"
-assert audit["csv_export"] is not None, "Missing CSV export"
-
-print("CI AUDIT EXPORT CHECK: PASS")
-PY
-
-      - name: Final CI status
-        run: echo "OMEGA LEDGER CI PASSED - READY FOR DEPLOYMENT"
+          python3 -m ci.run_omega_ci

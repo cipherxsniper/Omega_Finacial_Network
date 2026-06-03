@@ -26,3 +26,9 @@ class DistributedMerkleSync:
 
 def create_sync(nodes):
     return DistributedMerkleSync(nodes)
+    """CI-safe alias for reconciliation bridge (sync engine wrapper)"""
+    return create_sync(engine)
+
+def create_reconciliation_bridge(engine):
+    """CI-safe reconciliation bridge alias"""
+    return create_sync(engine)

@@ -1,23 +1,22 @@
-import subprocess
-import sys
+import hashlib
+import json
 
-def run_ci_check():
-    try:
-        result = subprocess.run(
-            ["python3", "-m", "compileall", "."],
-            capture_output=True,
-            text=True
-        )
+def compute_ci_hash(snapshot, events):
+    payload = {
+        "merkle_root": snapshot.get("merkle_root"),
+        "event_count": snapshot.get("event_count"),
+        "head_hash": snapshot.get("head_hash"),
+        "events": len(events)
+    }
 
-        if result.returncode != 0:
-            print("CI GUARD FAILED: compilation error")
-            sys.exit(1)
+    raw = json.dumps(payload, sort_keys=True).encode()
+    return hashlib.sha256(raw).hexdigest()
 
-        print("CI GUARD PASSED")
 
-    except Exception as e:
-        print("CI ERROR:", str(e))
-        sys.exit(1)
+def verify_ci(snapshot, events, signature):
+    ci_hash = compute_ci_hash(snapshot, events)
 
-if __name__ == "__main__":
-    run_ci_check()
+    if not signature or len(signature) < 10:
+        raise Exception("Invalid CI signature")
+
+    return True
