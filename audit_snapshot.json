@@ -1,0 +1,93 @@
+{
+  "bank_view": [
+    {
+      "id": "2109a4cc-a066-4698-a478-a786bf096318",
+      "owner_name": "Thomas Lee Harvey",
+      "created_at": "2026-05-22T05:45:58.077934"
+    },
+    {
+      "id": "c9e77383-1517-4913-bc8f-c600693f853b",
+      "owner_name": "Omega Merchant",
+      "created_at": "2026-05-22T06:00:03.184635"
+    },
+    {
+      "id": "6a91636d-7ba3-435c-9ba3-01ccd2b37a14",
+      "owner_name": "OMEGA_CREDIT",
+      "created_at": "2026-05-22T17:00:38.662065"
+    },
+    {
+      "id": "8e06388c-0679-4e85-b5c5-ef96404fd8b4",
+      "owner_name": "OMEGA_RESERVE_LEDGER",
+      "created_at": "2026-05-22T17:10:38.272299"
+    },
+    {
+      "id": "66145157-9ba5-4168-a01e-a26261d6821c",
+      "owner_name": "OMEGA_SYSTEM_TREASURY",
+      "created_at": "2026-05-29T22:39:10.069268"
+    }
+  ],
+  "ledger_view": [
+    {
+      "id": "026f6f3f-a0aa-4c20-98a5-4cf73616381c",
+      "debit_account": "GENESIS",
+      "credit_account": "2db2e016-f6a1-4086-bec2-363edfb1c26b",
+      "amount": 995000125.25,
+      "memo": "GENESIS BOOTSTRAP FROM BANK STATE",
+      "event_type": "GENESIS",
+      "hash": "987003ae54e331c0a67b74bf4a30801a",
+      "created_at": "2026-06-02T11:17:51.431440"
+    },
+    {
+      "id": "41e92613-8610-4100-918d-38ce244a96aa",
+      "debit_account": "GENESIS",
+      "credit_account": "fe881e17-8b24-42f4-ba4f-c1ce38770b51",
+      "amount": 999874.25,
+      "memo": "GENESIS BOOTSTRAP FROM BANK STATE",
+      "event_type": "GENESIS",
+      "hash": "8810db680f9e4af0556369d3b958caac",
+      "created_at": "2026-06-02T11:17:51.431440"
+    },
+    {
+      "id": "f4ec819e-3b9a-4f00-ac36-0e61ed38c433",
+      "debit_account": "GENESIS",
+      "credit_account": "70e8cdae-983c-4392-a97a-4ae06217b303",
+      "amount": 999950.0,
+      "memo": "GENESIS BOOTSTRAP FROM BANK STATE",
+      "event_type": "GENESIS",
+      "hash": "a5752ed4755ea306191370eb11464046",
+      "created_at": "2026-06-02T11:17:51.431440"
+    },
+    {
+      "id": "f15e007b-a001-49db-ba7c-61db84c07601",
+      "debit_account": "GENESIS",
+      "credit_account": "2ac05c75-c429-4550-b7c9-1a9bce3a17e7",
+      "amount": 1000.0,
+      "memo": "GENESIS BOOTSTRAP FROM BANK STATE",
+      "event_type": "GENESIS",
+      "hash": "9cb0c59cd852c504b29f580329c94f91",
+      "created_at": "2026-06-02T11:17:51.431440"
+    },
+    {
+      "id": "eff17bf2-d1fd-44e3-9ae3-c03857f7d06d",
+      "debit_account": "GENESIS",
+      "credit_account": "8fcaf9c3-24d1-4c4b-ad88-856576b8b6e9",
+      "amount": 1626038.0,
+      "memo": "GENESIS BOOTSTRAP FROM BANK STATE",
+      "event_type": "GENESIS",
+      "hash": "5a829c1705052ddee340f15e97a64800",
+      "created_at": "2026-06-02T11:17:51.431440"
+    },
+    {
+      "id": "3ae4e121-bbdf-43e3-bd42-f374769a95c9",
+      "debit_account": "GENESIS",
+      "credit_account": "7597e069-65bc-4b55-b420-a2a2682f53e0",
+      "amount": 1372487.5,
+      "memo": "GENESIS BOOTSTRAP FROM BANK STATE",
+      "event_type": "GENESIS",
+      "hash": "4a5295188bf93a4a34d7a6b8178a9ccb",
+      "created_at": "2026-06-02T11:17:51.431440"
+    }
+  ],
+  "fx_view": [],
+  "liquidity_view": {}
+}

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+echo "[OMEGA SECURITY] Smart scanning..."
+
+FILES=$(git diff --cached --name-only)
+
+for file in $FILES; do
+    # ignore config templates
+    if [[ "$file" == *".example"* ]] || [[ "$file" == *"template"* ]]; then
+        continue
+    fi
+
+    # only flag REAL key patterns, not words like "secret" in logs
+    if grep -Ei "([A-Z0-9]{20,}|BEGIN PRIVATE KEY|AKIA[0-9A-Z]{16})" "$file" >/dev/null 2>&1; then
+        echo "❌ HARD SECRET PATTERN DETECTED in $file"
+        exit 1
+    fi
+done
+
+echo "✅ Secure commit passed"

@@ -1,15 +1,25 @@
-omega_capture_*.txt
-omega_capture_*.zip
+# =========================
+# OMEGA SECURITY HARDENING
+# =========================
 
-omega_full_capture_*.txt
-omega_full_capture_*.zip
+# Environment secrets
+.env
+.env_*
+*.env
+secrets.json
+*.key
+*.pem
 
-audit_snapshot*.json
-omega_ceo.log
+# Runtime configs
+config.local*
+*.local
 
-*.log
+# OS junk
+.DS_Store
+
+# Python cache
 __pycache__/
 *.pyc
-.env
-.env.env.backup
-.env3
+
+# Snapshots
+omega_snapshot_*/

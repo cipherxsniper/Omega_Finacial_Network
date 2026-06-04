@@ -1,0 +1,8 @@
+{
+  "graph": {
+    "bank_view": [
+      {
+        "id": "2db2e016-f6a1-4086-bec2-363edfb1c26b",
+        "account_id": null,
+        "currency": "USD",
+        "available_balance": 
