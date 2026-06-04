@@ -1,33 +1,24 @@
-import psycopg2
+from omega_db import connect
 
-DB = psycopg2.connect("dbname=omega_bank user=postgres")
-cur = DB.cursor()
-
-def rebuild():
-    # wipe projection only (NOT ledger)
-    cur.execute("DELETE FROM omega_account_balances;")
-
-    # rebuild from REAL event source
+def replay(cur):
     cur.execute("""
-        INSERT INTO omega_account_balances (account_id, balance, updated_at)
-        SELECT
-            w.account_id,
-            COALESCE(SUM(
-                CASE
-                    WHEN e.amount IS NOT NULL THEN e.amount
-                    ELSE 0
-                END
-            ), 0)::NUMERIC(20,2),
-            NOW()
-        FROM wallets w
-        LEFT JOIN omega_events e
-            ON e.wallet_id = w.id
-        WHERE w.account_id IS NOT NULL
-        GROUP BY w.account_id;
+        SELECT credit_account, debit_account, amount
+        FROM ledger_entries
+        ORDER BY created_at ASC;
     """)
+    return cur.fetchall()
 
-    DB.commit()
+def run():
+    conn = connect("omega_ledger")
+    cur = conn.cursor()
+
+    events = replay(cur)
+
+    print(f"🧠 replaying {len(events)} events")
+
+    for credit, debit, amount in events:
+        pass  # deterministic replay hook (future settlement engine)
 
 if __name__ == "__main__":
-    rebuild()
-    print("REPLAY COMPLETE: ledger → accounts synced")
+    print("🧠 Omega Replay Engine READY")
+    run()

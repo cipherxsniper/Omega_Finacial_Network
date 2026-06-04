@@ -1,11 +1,11 @@
-import os
 import psycopg2
+from omega_v5_engine_config import *
 
-def get_conn():
+def connect(dbname):
     return psycopg2.connect(
-        host=os.getenv("PGHOST", "localhost"),
-        dbname=os.getenv("PGDATABASE", "omega_bank"),
-        user=os.getenv("PGUSER", "postgres"),
-        password=os.getenv("PGPASSWORD", ""),
-        port=os.getenv("PGPORT", "5432")
+        dbname=dbname,
+        user=DB_USER,
+        password=DB_PASS,
+        host=DB_HOST,
+        port=DB_PORT
     )

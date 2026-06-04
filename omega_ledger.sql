@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict zTPKK5ltDICw911e6EcTemi7Cdj8OaI6z6CaJ2eRStdzCQT0GYTwXluInTCdCLU
+\restrict 2XK3ZCW5iqFcfu8fbSd6p0xkappdZ9Qog3MEFebbZENyHq3ZGE52nUiaz2qvLDM
 
 -- Dumped from database version 18.2
 -- Dumped by pg_dump version 18.2
@@ -241,5 +241,5 @@ ALTER TABLE ONLY public.wallets
 -- PostgreSQL database dump complete
 --
 
-\unrestrict zTPKK5ltDICw911e6EcTemi7Cdj8OaI6z6CaJ2eRStdzCQT0GYTwXluInTCdCLU
+\unrestrict 2XK3ZCW5iqFcfu8fbSd6p0xkappdZ9Qog3MEFebbZENyHq3ZGE52nUiaz2qvLDM
 

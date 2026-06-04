@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict IEOtV9Fb6wOCaL5HFcocIyhVD8QHOIbQQdOW5VnXpf4DjFLBAG5WKDytGmahRVh
+\restrict tB3DYzr8gnH5LODsTD3iGcsImSUz72HVqmWMHPhjBlqIBJDBrHBZF64f1s1efnr
 
 -- Dumped from database version 18.2
 -- Dumped by pg_dump version 18.2
@@ -52402,5 +52402,5 @@ REFRESH MATERIALIZED VIEW public.wallet_balances;
 -- PostgreSQL database dump complete
 --
 
-\unrestrict IEOtV9Fb6wOCaL5HFcocIyhVD8QHOIbQQdOW5VnXpf4DjFLBAG5WKDytGmahRVh
+\unrestrict tB3DYzr8gnH5LODsTD3iGcsImSUz72HVqmWMHPhjBlqIBJDBrHBZF64f1s1efnr
 
