@@ -14,3 +14,15 @@ def publish(event):
         event["aggregate_id"] = str(uuid.uuid4())
 
     return post_ledger_event(event)
+
+def subscribe(event_type, handler):
+    # Lightweight in-process subscription registry
+    if not hasattr(subscribe, '_handlers'):
+        subscribe._handlers = {}
+    subscribe._handlers.setdefault(event_type, []).append(handler)
+
+def dispatch(event):
+    publish(event)
+    handlers = getattr(subscribe, '_handlers', {})
+    for handler in handlers.get(event.get('event_type', ''), []):
+        handler(event)

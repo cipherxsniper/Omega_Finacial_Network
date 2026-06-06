@@ -23,3 +23,9 @@ __pycache__/
 
 # Snapshots
 omega_snapshot_*/
+_archive/
+*.env
+*.backup
+_archive/
+*.env*
+*snapshot*

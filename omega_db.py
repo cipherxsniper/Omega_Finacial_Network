@@ -9,3 +9,6 @@ def connect(dbname):
         host=DB_HOST,
         port=DB_PORT
     )
+
+def get_conn():
+    return connect("omega_bank")

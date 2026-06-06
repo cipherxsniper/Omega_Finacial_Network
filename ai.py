@@ -38,7 +38,9 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Omega Treasury Online", reply_markup=menu())
 
 async def balance(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("BALANCE: 0.0")
+    from omega_control_plane_api import get_balance
+    result = get_balance()
+    await update.message.reply_text(f"💰 {result["formatted"]}")
 
 async def transfer(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("TRANSFER MODE")

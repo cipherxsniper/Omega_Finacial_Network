@@ -1,8 +1,0 @@
-$(sed '/TELEGRAM_BOT_TOKEN = env.get/c\
-TELEGRAM_BOT_TOKEN = None\
-if hasattr(env, "get"):\
-    TELEGRAM_BOT_TOKEN = env.get("TELEGRAM_BOT_TOKEN")\
-elif hasattr(env, "TELEGRAM_BOT_TOKEN"):\
-    TELEGRAM_BOT_TOKEN = env.TELEGRAM_BOT_TOKEN\
-elif isinstance(env, dict):\
-    TELEGRAM_BOT_TOKEN = env.get("TELEGRAM_BOT_TOKEN")' ai.py)

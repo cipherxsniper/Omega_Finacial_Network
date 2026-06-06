@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-
-BASE="$HOME/Omega-Production/omega_bank"
-cd "$BASE" || exit 1
-
-python3 bank_hardened_wrapper.py "$@"
