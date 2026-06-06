@@ -1,31 +1,24 @@
-# =========================
-# OMEGA SECURITY HARDENING
-# =========================
-
-# Environment secrets
+# Secrets
 .env
-.env_*
-*.env
-secrets.json
-*.key
-*.pem
+*.env*
+*.backup
+*_backup*
+_archive/
+snapshots/
+*.tar.gz
 
-# Runtime configs
-config.local*
-*.local
+# Databases / dumps
+*.db
+*.sql
+*.sqlite
+*.dump
 
-# OS junk
-.DS_Store
+# Logs
+*.log
 
-# Python cache
+# Python noise
 __pycache__/
 *.pyc
 
-# Snapshots
-omega_snapshot_*/
-_archive/
-*.env
-*.backup
-_archive/
-*.env*
-*snapshot*
+# System artifacts
+nohup.out
