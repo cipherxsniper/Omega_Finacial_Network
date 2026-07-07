@@ -17,8 +17,8 @@ load_dotenv()
 # =========================================================
 # CONFIG
 # =========================================================
-BANK_DSN   = os.getenv("BANK_DB_DSN", "dbname=omega_bank host=localhost port=5432")
-LEDGER_DSN = os.getenv("LEDGER_DB_DSN", "dbname=omega_ledger host=localhost port=5432")
+BANK_DSN   = os.getenv("BANK_DB_DSN", "dbname=omega_bank host=localhost port=5544")
+LEDGER_DSN = os.getenv("LEDGER_DB_DSN", "dbname=omega_ledger host=localhost port=5544")
 
 
 # =========================================================
